@@ -1,4 +1,5 @@
-import { LanguageProvider, useLanguage } from "./i18n/Language";
+import { ListeningReadingExamPage } from './pages/ListeningReadingExamPage';
+import { LanguageProvider, useLanguage, ThaiLesson } from "./i18n/Language";
 import {courseLessons,upcoming,type LessonId} from "./data/courseCatalog";
 import {CourseOutline} from "./pages/CourseOutline";
 import {SeptemberSeventeenPage} from "./pages/SeptemberSeventeenPage";
@@ -253,7 +254,8 @@ function ProfilePage({ favorites, reviewCount }: { favorites: number; reviewCoun
 }
 
 function AppContent() {
-  const [page, setPage] = useState<Page>("dictionary"),
+  const [requestedExam] = useState(() => new URLSearchParams(window.location.search).get('lesson') === 'examPrep');
+  const [page, setPage] = useState<Page>(requestedExam ? "lessons" : "dictionary"),
     [query, setQuery] = useState(""),
     [searchFocused, setSearchFocused] = useState(false);
   const [result, setResult] = useState<TranslationResult | null>(null),
@@ -267,7 +269,13 @@ function AppContent() {
       storageService.practiceProgress,
     );
   const [filter, setFilter] = useState(""),
-    [activeLesson, setActiveLesson] = useState<LessonId | null>(null);
+    [activeLesson, setActiveLesson] = useState<LessonId | null>(requestedExam ? 'examPrep' : null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (page === 'lessons' && activeLesson === 'examPrep') url.searchParams.set('lesson', 'examPrep');
+    else if (url.searchParams.get('lesson') === 'examPrep') url.searchParams.delete('lesson');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href);
+  }, [page, activeLesson]);
   const fullViewportHeight = useRef(0);
   const searchInput = useRef<HTMLInputElement>(null);
   const direction: Direction = "auto";
@@ -551,7 +559,7 @@ function AppContent() {
             />}
           </section>
         )}
-        {page === "lessons" && activeLesson !== null && activeLesson !== "listening" && <CourseOutline id={activeLesson} />}
+        {page === "lessons" && activeLesson !== null && activeLesson !== "listening" && activeLesson !== "examPrep" && <CourseOutline id={activeLesson} />}
         {page === "lessons" && (
           activeLesson === 1
             ? <LessonOnePage />
@@ -575,6 +583,8 @@ function AppContent() {
               ? <SeptemberTwentyFourPage />
             : activeLesson === "oct15"
               ? <OctoberFifteenPage />
+            : activeLesson === "examPrep"
+              ? <ThaiLesson><ListeningReadingExamPage /></ThaiLesson>
             : activeLesson === "test2"
               ? <TestTwoPage />
             : activeLesson === "test1"
