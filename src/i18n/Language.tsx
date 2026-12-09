@@ -16,3 +16,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 }
 export const useLanguage = () => useContext(LanguageContext);
 export function ThaiOnly({ children }: { children: ReactNode }) { return useLanguage().language === 'th' ? children : null; }
+
+/** The complete course notes were authored in Thai; keep them readable in either UI language. */
+export function ThaiLesson({ children }: { children: ReactNode }) {
+  const parent = useLanguage();
+  return <LanguageContext.Provider value={{ ...parent, language: 'th' }}><div lang="th">{children}</div></LanguageContext.Provider>;
+}
